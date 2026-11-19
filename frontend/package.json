@@ -6,7 +6,9 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "mobile:sync": "ng build --configuration development && npx cap sync",
+    "mobile:open": "npx cap open android"
   },
   "private": true,
   "packageManager": "npm@11.17.0",
