@@ -1,0 +1,300 @@
+<div class="luxury-detail-screen">
+  <!-- Hero Image con Navegación Flotante Minimalista -->
+  <div class="hero-header-box">
+    <img [src]="heroPhoto()" alt="Property exterior" class="detail-hero-img" />
+    <div class="top-nav-row">
+      <button type="button" class="btn-circle-nav" (click)="onNew()" title="Back to creator">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <button type="button" class="btn-circle-nav active-heart" title="Saved to portfolio">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenedor Deslizante con Aire Minimalista iOS -->
+  <div class="detail-sheet-card">
+    <!-- Header de la Propiedad (Limpio, sin textos raw gigantes) -->
+    <div class="property-header-section">
+      <div class="location-micro-tag">
+        <svg class="pin-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+          <circle cx="12" cy="10" r="3"></circle>
+        </svg>
+        <span>{{ displayNeighborhood() }}</span>
+      </div>
+
+      <h2 class="detail-property-title">{{ cleanTitle() }}</h2>
+    </div>
+
+    <!-- Barra de Especificaciones Minimalistas iOS (Apple Style) -->
+    <div class="minimal-specs-strip">
+      <div class="spec-metric-item">
+        <svg class="spec-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M2 4v16"></path>
+          <path d="M2 8h18a2 2 0 0 1 2 2v10"></path>
+          <path d="M2 17h20"></path>
+          <path d="M6 8v9"></path>
+        </svg>
+        <span class="spec-value">{{ displayBedrooms() }} Beds</span>
+      </div>
+
+      <span class="spec-divider"></span>
+
+      <div class="spec-metric-item">
+        <svg class="spec-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 6h6"></path>
+          <path d="M12 3v3"></path>
+          <path d="M4 11h16a1 1 0 0 1 1 1v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-3a1 1 0 0 1 1-1Z"></path>
+        </svg>
+        <span class="spec-value">{{ displayBathrooms() }} Baths</span>
+      </div>
+
+      <span class="spec-divider"></span>
+
+      <div class="spec-metric-item">
+        <svg class="spec-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <path d="M3 9h18"></path>
+          <path d="M9 21V9"></path>
+        </svg>
+        <span class="spec-value">{{ displaySqFt() }} sq ft</span>
+      </div>
+    </div>
+
+    <!-- Nube de Terminaciones Detectadas (Pills refinados) -->
+    @if (listing().detectedFeatures.length > 0) {
+      <div class="features-pill-cloud">
+        @for (feat of listing().detectedFeatures; track feat) {
+          <span class="feature-capsule">{{ feat }}</span>
+        }
+      </div>
+    }
+
+    <!-- Cupertino Segmented Control (Pestañas estilo iOS nativo) -->
+    <div class="ios-segmented-control">
+      <button
+        type="button"
+        class="segmented-pill-btn"
+        [class.active]="activeTab() === VariantEnum.MLS_STANDARD"
+        (click)="setTab(VariantEnum.MLS_STANDARD)"
+      >
+        MLS Official
+      </button>
+      <button
+        type="button"
+        class="segmented-pill-btn"
+        [class.active]="activeTab() === VariantEnum.EMOTIONAL_STORY"
+        (click)="setTab(VariantEnum.EMOTIONAL_STORY)"
+      >
+        Zillow Story
+      </button>
+      <button
+        type="button"
+        class="segmented-pill-btn"
+        [class.active]="activeTab() === VariantEnum.SOCIAL_HOOKS"
+        (click)="setTab(VariantEnum.SOCIAL_HOOKS)"
+      >
+        Social Hooks
+      </button>
+    </div>
+
+    <!-- Editorial Reading Surface (Limpia, elegante, con alto contraste y aire) -->
+    <div class="editorial-copy-surface">
+      @switch (activeTab()) {
+        @case (VariantEnum.MLS_STANDARD) {
+          <div class="copy-meta-header">
+            <div class="meta-tag-group">
+              <span class="editorial-badge">MLS Format</span>
+              <span class="editorial-wordcount">{{ listing().variants.mlsStandard.wordCount }} words</span>
+            </div>
+
+            <button
+              type="button"
+              class="btn-inline-copy"
+              (click)="onCopy(listing().variants.mlsStandard.title + '\n\n' + listing().variants.mlsStandard.body, 'mls_inline')"
+              title="Quick copy"
+            >
+              @if (copiedKey() === 'mls_inline') {
+                <span class="copied-indicator">Copied ✓</span>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              }
+            </button>
+          </div>
+
+          <h4 class="editorial-copy-title">{{ listing().variants.mlsStandard.title }}</h4>
+          <p class="editorial-copy-paragraph">{{ listing().variants.mlsStandard.body }}</p>
+        }
+
+        @case (VariantEnum.EMOTIONAL_STORY) {
+          <div class="copy-meta-header">
+            <div class="meta-tag-group">
+              <span class="editorial-badge story-badge">Lifestyle Story</span>
+              <span class="editorial-wordcount">{{ listing().variants.emotionalStory.wordCount }} words</span>
+            </div>
+
+            <button
+              type="button"
+              class="btn-inline-copy"
+              (click)="onCopy(listing().variants.emotionalStory.title + '\n\n' + listing().variants.emotionalStory.body, 'story_inline')"
+              title="Quick copy"
+            >
+              @if (copiedKey() === 'story_inline') {
+                <span class="copied-indicator">Copied ✓</span>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              }
+            </button>
+          </div>
+
+          <h4 class="editorial-copy-title">{{ listing().variants.emotionalStory.title }}</h4>
+          <p class="editorial-copy-paragraph">{{ listing().variants.emotionalStory.body }}</p>
+        }
+
+        @case (VariantEnum.SOCIAL_HOOKS) {
+          <div class="copy-meta-header">
+            <div class="meta-tag-group">
+              <span class="editorial-badge social-badge">Social Media Post</span>
+            </div>
+
+            <button
+              type="button"
+              class="btn-inline-copy"
+              (click)="onCopy(
+                listing().variants.socialHooks.hook + '\n\n' +
+                listing().variants.socialHooks.body + '\n\n' +
+                listing().variants.socialHooks.callToAction + '\n\n' +
+                listing().variants.socialHooks.hashtags.join(' '),
+                'social_inline'
+              )"
+              title="Quick copy"
+            >
+              @if (copiedKey() === 'social_inline') {
+                <span class="copied-indicator">Copied ✓</span>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              }
+            </button>
+          </div>
+
+          <div class="minimal-hook-card">
+            <span class="hook-micro-title">ATTENTION HOOK</span>
+            <p class="hook-text">{{ listing().variants.socialHooks.hook }}</p>
+          </div>
+
+          <div class="social-text-box">
+            <pre class="social-text-content">{{ listing().variants.socialHooks.body }}</pre>
+          </div>
+
+          <div class="social-tags-flow">
+            @for (tag of listing().variants.socialHooks.hashtags; track tag) {
+              <span class="social-tag-pill">{{ tag }}</span>
+            }
+          </div>
+
+          <div class="social-cta-box">
+            <span class="cta-label">Call to action:</span>
+            <span class="cta-message">{{ listing().variants.socialHooks.callToAction }}</span>
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Minimalist Floating Bottom Dock (Estilo Apple Watch / Dribbble) -->
+  <div class="minimalist-action-dock">
+    <div class="dock-meta-left">
+      <span class="dock-caption">Listing Price</span>
+      <span class="dock-price">$14.5k<span class="dock-frequency">/mo</span></span>
+    </div>
+
+    <div class="dock-cta-group">
+      @if (activeTab() === VariantEnum.MLS_STANDARD) {
+        <button
+          type="button"
+          class="btn-obsidian-cta"
+          (click)="onCopy(listing().variants.mlsStandard.title + '\n\n' + listing().variants.mlsStandard.body, 'mls')"
+        >
+          @if (copiedKey() === 'mls') {
+            <span>Copied ✓</span>
+          } @else {
+            <span>Copy MLS Listing</span>
+          }
+        </button>
+      } @else if (activeTab() === VariantEnum.EMOTIONAL_STORY) {
+        <button
+          type="button"
+          class="btn-obsidian-cta"
+          (click)="onCopy(listing().variants.emotionalStory.title + '\n\n' + listing().variants.emotionalStory.body, 'story')"
+        >
+          @if (copiedKey() === 'story') {
+            <span>Copied ✓</span>
+          } @else {
+            <span>Copy Story</span>
+          }
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn-obsidian-cta"
+          (click)="onCopy(
+            listing().variants.socialHooks.hook + '\n\n' +
+            listing().variants.socialHooks.body + '\n\n' +
+            listing().variants.socialHooks.callToAction + '\n\n' +
+            listing().variants.socialHooks.hashtags.join(' '),
+            'social'
+          )"
+        >
+          @if (copiedKey() === 'social') {
+            <span>Copied ✓</span>
+          } @else {
+            <span>Copy Post</span>
+          }
+        </button>
+      }
+
+      <button
+        type="button"
+        class="btn-circle-share"
+        (click)="onExportPdf()"
+        title="Download PDF Dossier"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="btn-circle-share"
+        (click)="onShareActive()"
+        title="Share"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>

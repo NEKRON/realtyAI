@@ -1,0 +1,89 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ListingVariantEnum } from '../../enums/listing-variant.enum';
+import { GeneratedListingInterface } from '../../interfaces/generated-listing.interface';
+import { humanizeText } from '../../mappers/listing.mapper';
+
+@Component({
+  selector: 'app-variant-viewer',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './variant-viewer.component.html',
+  styleUrl: './variant-viewer.component.scss'
+})
+export class VariantViewerComponent {
+  readonly listing = input.required<GeneratedListingInterface>();
+  readonly copiedKey = input<string | null>(null);
+
+  readonly copyClicked = output<{ text: string; key: string }>();
+  readonly shareClicked = output<{ title: string; text: string }>();
+  readonly newListingClicked = output<void>();
+
+  readonly activeTab = signal<ListingVariantEnum>(ListingVariantEnum.MLS_STANDARD);
+  readonly VariantEnum = ListingVariantEnum;
+
+  readonly cleanTitle = computed(() => {
+    const raw = this.listing().propertyTitle || 'Luxury Residence';
+    return humanizeText(raw);
+  });
+
+  readonly heroPhoto = computed(() => {
+    return this.listing().photoUrl || 'assets/images/villa.jpg';
+  });
+
+  readonly displayNeighborhood = computed(() => {
+    return this.listing().neighborhood || 'Prime Location';
+  });
+
+  readonly displayBedrooms = computed(() => {
+    return this.listing().bedrooms ?? 4;
+  });
+
+  readonly displayBathrooms = computed(() => {
+    return this.listing().bathrooms ?? 3.5;
+  });
+
+  readonly displaySqFt = computed(() => {
+    const sqft = this.listing().squareFeet ?? 2850;
+    return sqft.toLocaleString();
+  });
+
+  setTab(tab: ListingVariantEnum): void {
+    this.activeTab.set(tab);
+  }
+
+  onCopy(text: string, key: string): void {
+    this.copyClicked.emit({ text, key });
+  }
+
+  onShare(title: string, text: string): void {
+    this.shareClicked.emit({ title, text });
+  }
+
+  onShareActive(): void {
+    const item = this.listing();
+    const title = this.cleanTitle();
+    let text = '';
+
+    switch (this.activeTab()) {
+      case ListingVariantEnum.MLS_STANDARD:
+        text = `${item.variants.mlsStandard.title}\n\n${item.variants.mlsStandard.body}`;
+        break;
+      case ListingVariantEnum.EMOTIONAL_STORY:
+        text = `${item.variants.emotionalStory.title}\n\n${item.variants.emotionalStory.body}`;
+        break;
+      case ListingVariantEnum.SOCIAL_HOOKS:
+        text = `${item.variants.socialHooks.hook}\n\n${item.variants.socialHooks.body}\n\n${item.variants.socialHooks.callToAction}\n\n${item.variants.socialHooks.hashtags.join(' ')}`;
+        break;
+    }
+
+    this.shareClicked.emit({ title, text });
+  }
+
+  onNew(): void {
+    this.newListingClicked.emit();
+  }
+
+  onExportPdf(): void {
+    window.print();
+  }
+}

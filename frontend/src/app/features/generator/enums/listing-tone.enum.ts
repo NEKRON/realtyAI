@@ -1,0 +1,6 @@
+export enum ListingToneEnum {
+  LUXURY = 'LUXURY',
+  WARM_FAMILY = 'WARM_FAMILY',
+  INVESTOR_ROI = 'INVESTOR_ROI',
+  MODERN_CHIC = 'MODERN_CHIC'
+}

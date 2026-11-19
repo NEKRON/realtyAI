@@ -1,0 +1,389 @@
+<div class="luxury-mobile-app-shell">
+  <!-- Status Bar Minimalista Estilo iOS Nativo -->
+  <div class="ios-status-bar">
+    <span class="status-time">9:41</span>
+    <div class="status-indicators">
+      <svg class="status-svg" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L12 22l7.03-4.39C20.26 16.07 21 14.12 21 12c0-4.97-4.03-9-9-9z" opacity="0.3"/>
+      </svg>
+      <span class="battery-pill"></span>
+    </div>
+  </div>
+
+  <!-- Top Header con Usuario, Ubicación y Créditos (SVGs limpios) -->
+  <app-quota-header
+    [credits]="facade.remainingCredits()"
+    [isPremium]="facade.isPremium()"
+    (upgradeClicked)="onUpgradeRequested()"
+  />
+
+  <main class="app-main-canvas">
+    <!-- Alerta suave si hay error o cuota agotada -->
+    @if (facade.isOutOfCredits()) {
+      <div class="soft-alert-banner">
+        <div class="alert-content">
+          <span class="alert-title">Trial Quota Limit (0/5 Credits)</span>
+          <p class="alert-desc">You've reached your free generations limit.</p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-alert-action" (click)="facade.restoreFreeCredits()">
+            ↺ Reset 5 Credits
+          </button>
+          <button type="button" class="btn-alert-action" style="background: #2563eb;" (click)="onUpgradeRequested()">
+            Upgrade Pro
+          </button>
+        </div>
+      </div>
+    } @else if (facade.error()) {
+      <div class="soft-alert-banner">
+        <div class="alert-content">
+          <span class="alert-title">Notice</span>
+          <p class="alert-desc">{{ facade.error() }}</p>
+        </div>
+      </div>
+    }
+
+    <!-- Vista de Resultados vs Estudio de Creación vs Guardados -->
+    @if (facade.hasActiveListing() && facade.activeListing()) {
+      <app-variant-viewer
+        [listing]="facade.activeListing()!"
+        [copiedKey]="facade.copiedVariant()"
+        (copyClicked)="onCopyRequested($event)"
+        (shareClicked)="onShareRequested($event)"
+        (newListingClicked)="onNewListing()"
+      />
+    } @else {
+      @if (activeTabNav() === 'studio') {
+        <!-- Estudio Principal de Creación -->
+        <app-property-form
+          [photos]="photos()"
+          [isGenerating]="facade.isGenerating()"
+          [disabled]="facade.isOutOfCredits()"
+          (formSubmitted)="onFormSubmitted($event)"
+        />
+
+        <!-- Galería de Fotos integrada con estilo refinado y escaneo de seguridad -->
+        <app-photo-uploader
+          [currentPhotos]="photos()"
+          [isVerifying]="facade.isVerifyingPhoto()"
+          (photoSelected)="onPhotoSelected($event)"
+          (photoRemoved)="onPhotoRemoved($event)"
+        />
+      }
+
+      @if (activeTabNav() === 'saved') {
+        <!-- Historial de Listados Guardados (Rediseño de Colección) -->
+        <app-history-drawer
+          [history]="facade.history()"
+          [selectedId]="facade.activeListing()?.id || null"
+          (itemSelected)="onHistorySelected($event)"
+          (itemDeleted)="onItemDeleted($event)"
+          (createNewClicked)="onCreateNewFromSaved()"
+        />
+      }
+    }
+  </main>
+
+  <!-- Barra de Navegación Flotante Inferior (Monocromática, Blur, SVGs Limpios) -->
+  <nav class="floating-glass-nav">
+    <button
+      type="button"
+      class="nav-tab-btn"
+      [class.active]="activeTabNav() === 'studio' && !facade.hasActiveListing()"
+      (click)="activeTabNav.set('studio'); onNewListing()"
+    >
+      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg>
+      <span class="nav-label">Home</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-tab-btn"
+      [class.active]="activeTabNav() === 'saved'"
+      (click)="activeTabNav.set('saved'); onNewListing()"
+    >
+      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
+      </svg>
+      <span class="nav-label">Saved</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-tab-btn"
+      (click)="openLegal()"
+    >
+      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <span class="nav-label">Legal</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-tab-btn"
+      (click)="onUpgradeRequested()"
+    >
+      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>
+      </svg>
+      <span class="nav-label">Pro</span>
+    </button>
+  </nav>
+
+  <!-- MODAL SMART/DUMB: Plan Pro Unlimited (100% No Nativo) -->
+  <app-modal
+    [isOpen]="activeModal() === 'pro'"
+    title="RealtorCopy Pro"
+    subtitle="The AI Copywriter for Top Real Estate Agents"
+    (closeRequested)="closeModal()"
+  >
+    <div class="pro-modal-body">
+      <div class="pro-hero-pill">
+        <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>UNLIMITED ACCESS</span>
+      </div>
+
+      <div class="pro-benefits-list">
+        <div class="benefit-item">
+          <div class="benefit-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <div class="benefit-texts">
+            <span class="benefit-title">Unlimited Copy Generations</span>
+            <span class="benefit-desc">Generate MLS, Zillow & Social variants for all your properties.</span>
+          </div>
+        </div>
+
+        <div class="benefit-item">
+          <div class="benefit-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <div class="benefit-texts">
+            <span class="benefit-title">GPT-4o Vision HD Recognition</span>
+            <span class="benefit-desc">Detect luxury countertops, floors and architectural finishes automatically.</span>
+          </div>
+        </div>
+
+        <div class="benefit-item">
+          <div class="benefit-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <div class="benefit-texts">
+            <span class="benefit-title">Fair Housing Act Compliance</span>
+            <span class="benefit-desc">Strict anti-bias legal guardrails protect you from liability.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pro-pricing-box">
+        <div class="price-header">
+          <span class="price-amount">$19.99</span>
+          <span class="price-cycle">/month</span>
+        </div>
+        <span class="trial-tag">7-Day Free Trial Included</span>
+      </div>
+    </div>
+
+    <div modal-actions class="pro-modal-actions">
+      <button type="button" class="btn-apple-purchase" (click)="onStartProTrial()">
+        Start 7-Day Free Trial
+      </button>
+      <span class="apple-disclaimer-text">
+        Auto-renews at $19.99/mo after trial. Cancel anytime in App Store Subscriptions.
+      </span>
+    </div>
+  </app-modal>
+
+  <!-- MODAL SMART/DUMB: Límite de Cuota Alcanzado -->
+  <app-modal
+    [isOpen]="activeModal() === 'quota'"
+    title="Generations Limit"
+    subtitle="You have used all 5 free trial generations"
+    (closeRequested)="closeModal()"
+  >
+    <div class="quota-modal-body">
+      <div class="quota-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+
+      <p class="quota-message">
+        To keep generating MLS and social descriptions with GPT-4o Vision, upgrade to RealtorCopy Pro.
+      </p>
+    </div>
+
+    <div modal-actions class="quota-modal-actions">
+      <button type="button" class="btn-apple-purchase" (click)="facade.restoreFreeCredits(); closeModal()">
+        ↺ Reset 5 Free Credits (Dev Mode)
+      </button>
+      <button type="button" class="btn-apple-purchase" style="background: #2563eb;" (click)="activeModal.set('pro')">
+        Upgrade to Pro Unlimited
+      </button>
+      <button type="button" class="btn-secondary-link" (click)="closeModal(); activeTabNav.set('saved')">
+        View Saved Listings
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- Pantalla de Entrada Espectacular (Screen 1 de la Referencia Dribbble) -->
+  @if (showWelcomeScreen()) {
+    <app-welcome-screen (getStartedClicked)="onWelcomeCompleted()" />
+  }
+
+  <!-- MODAL SMART/DUMB: Legal & Store Compliance (Estilo Cohesivo Pro) -->
+  <app-modal
+    [isOpen]="activeModal() === 'legal'"
+    title="Legal & Compliance"
+    subtitle="Fair Housing Act & Store Policies"
+    (closeRequested)="closeModal()"
+  >
+    <div class="legal-modal-body">
+      <div class="legal-hero-pill">
+        <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+        <span>100% REGULATORY COMPLIANT</span>
+      </div>
+
+      <div class="legal-section-list">
+        <div class="legal-item">
+          <div class="legal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </div>
+          <div class="legal-content">
+            <div class="legal-header">
+              <span class="legal-title">Fair Housing Act (FHA)</span>
+              <span class="legal-tag">100% Compliant</span>
+            </div>
+            <p class="legal-desc">
+              Strict anti-bias prompt engine blocks exclusionary terminology (race, religion, family status), guaranteeing full US legal protection.
+            </p>
+          </div>
+        </div>
+
+        <div class="legal-item">
+          <div class="legal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <div class="legal-content">
+            <div class="legal-header">
+              <span class="legal-title">Privacy & Ephemeral Storage</span>
+              <span class="legal-tag">Encrypted</span>
+            </div>
+            <p class="legal-desc">
+              Property photos and parameters are processed transiently in memory for text generation. Your listing data is never sold or retained.
+            </p>
+          </div>
+        </div>
+
+        <div class="legal-item">
+          <div class="legal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div class="legal-content">
+            <div class="legal-header">
+              <span class="legal-title">Age Requirement (18+)</span>
+              <span class="legal-tag">COPPA Verified</span>
+            </div>
+            <p class="legal-desc">
+              This application is strictly intended for licensed real estate professionals and property managers aged 18 and older.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Account & Device Data Card (Apple Guideline 5.1.1(v)) -->
+      <div class="legal-account-card">
+        <div class="account-card-header">
+          <div class="account-title-wrap">
+            <div class="legal-icon small">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 6h18"></path>
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+              </svg>
+            </div>
+            <div>
+              <span class="account-card-title">Apple Guideline 5.1.1(v)</span>
+              <p class="account-card-desc">
+                Permanently erase device identifier, generation history, and remote quota ledger.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-legal-reset"
+          (click)="facade.resetCreditsAndAccount(); closeModal()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+            <path d="M3 6h18"></path>
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+          </svg>
+          <span>Erase Account & Device Data (Reset to 5 Credits)</span>
+        </button>
+      </div>
+
+      <div class="legal-footnote">
+        RealtorCopy AI complies with Apple App Store Review Guidelines and US Fair Housing Regulations. All data processing is strictly ephemeral.
+      </div>
+    </div>
+  </app-modal>
+
+  <!-- MODAL SMART/DUMB: Alerta de Bloqueo de Seguridad de Imagen -->
+  <app-modal
+    [isOpen]="facade.photoSecurityAlert() !== null"
+    title="Foto Bloqueada por Seguridad"
+    subtitle="Moderación de Visión & Políticas de Tiendas"
+    (closeRequested)="facade.clearPhotoSecurityAlert()"
+  >
+    <div class="security-modal-body">
+      <div class="security-icon-circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+        </svg>
+      </div>
+
+      <div class="security-reason-box">
+        <span class="reason-tag">Violación de Contenido Detectada</span>
+        <p class="reason-message">{{ facade.photoSecurityAlert()?.message }}</p>
+      </div>
+
+      <p class="security-policy-desc">
+        RealtorCopy AI implementa escaneo estricto de seguridad. Las imágenes que contengan material para adultos, pornografía, violencia, gore o fotos personales no inmobiliarias son rechazadas de inmediato y jamás se mostrarán ni almacenarán.
+      </p>
+    </div>
+
+    <div modal-actions class="security-modal-actions">
+      <button type="button" class="btn-apple-purchase btn-danger-action" (click)="facade.clearPhotoSecurityAlert()">
+        Entendido y Continuar
+      </button>
+    </div>
+  </app-modal>
+</div>

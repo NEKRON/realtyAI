@@ -1,0 +1,110 @@
+<div class="luxury-saved-portfolio">
+  <!-- Header de la Colección -->
+  <div class="portfolio-header">
+    <div class="header-titles">
+      <div class="title-with-pill">
+        <h3 class="portfolio-title">Saved Portfolio</h3>
+        <span class="count-badge">{{ history().length }}</span>
+      </div>
+      <p class="portfolio-subtitle">Secure offline collection of your AI descriptions</p>
+    </div>
+  </div>
+
+  @if (history().length > 0) {
+    <!-- Barra de Búsqueda Minimalista iOS -->
+    <div class="search-input-wrapper">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Filter by title, city or feature..."
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+      />
+      @if (searchQuery()) {
+        <button type="button" class="btn-clear-search" (click)="searchQuery.set('')">✕</button>
+      }
+    </div>
+  }
+
+  <!-- Lista de Propiedades Guardadas -->
+  @if (filteredHistory().length === 0) {
+    <div class="empty-portfolio-state">
+      <div class="empty-icon-capsule">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+      </div>
+      @if (history().length === 0) {
+        <h4 class="empty-title">Your Portfolio is Empty</h4>
+        <p class="empty-desc">Generate your first property description in the Studio to store it here offline.</p>
+        <button type="button" class="btn-empty-action" (click)="onCreateNew()">
+          Create First Listing
+        </button>
+      } @else {
+        <h4 class="empty-title">No Listings Match</h4>
+        <p class="empty-desc">No properties found matching "{{ searchQuery() }}".</p>
+      }
+    </div>
+  } @else {
+    <div class="portfolio-cards-grid">
+      @for (item of filteredHistory(); track item.id; let idx = $index) {
+        <article
+          class="portfolio-property-card"
+          [class.active]="selectedId() === item.id"
+          (click)="onSelect(item)"
+        >
+          <div class="property-media-box">
+            <img [src]="getItemPhoto(item, idx)" [alt]="getCleanTitle(item)" class="property-thumb-img" />
+            <div class="media-overlay-gradient"></div>
+            <span class="media-badge">3 Copies</span>
+          </div>
+
+          <div class="property-info-content">
+            <div class="info-top-meta">
+              <span class="saved-date">
+                <svg class="clock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                {{ formatDisplayDate(item.createdAt) }}
+              </span>
+
+              <button
+                type="button"
+                class="btn-delete-item"
+                (click)="onDelete($event, item.id)"
+                title="Remove listing"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18"></path>
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                </svg>
+              </button>
+            </div>
+
+            <h4 class="property-title-text">{{ getCleanTitle(item) }}</h4>
+
+            <div class="variants-pills-row">
+              <span class="variant-micro-tag mls-tag">MLS</span>
+              <span class="variant-micro-tag zillow-tag">Zillow</span>
+              <span class="variant-micro-tag social-tag">Social</span>
+            </div>
+
+            <div class="card-footer-cta">
+              <span class="view-link-text">Open Descriptions</span>
+              <svg class="chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
