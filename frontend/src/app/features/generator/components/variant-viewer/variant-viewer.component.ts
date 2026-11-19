@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { ListingVariantEnum } from '../../enums/listing-variant.enum';
 import { GeneratedListingInterface } from '../../interfaces/generated-listing.interface';
 import { humanizeText } from '../../mappers/listing.mapper';
+import { downloadPropertyDossierPdf } from '../../utils/pdf-dossier.util';
 
 @Component({
   selector: 'app-variant-viewer',
@@ -19,6 +20,7 @@ export class VariantViewerComponent {
   readonly newListingClicked = output<void>();
 
   readonly activeTab = signal<ListingVariantEnum>(ListingVariantEnum.MLS_STANDARD);
+  readonly downloadSuccess = signal(false);
   readonly VariantEnum = ListingVariantEnum;
 
   readonly cleanTitle = computed(() => {
@@ -83,7 +85,17 @@ export class VariantViewerComponent {
     this.newListingClicked.emit();
   }
 
+  onDownloadPdf(): void {
+    const success = downloadPropertyDossierPdf(this.listing(), this.activeTab());
+    if (success) {
+      this.downloadSuccess.set(true);
+      setTimeout(() => {
+        this.downloadSuccess.set(false);
+      }, 2500);
+    }
+  }
+
   onExportPdf(): void {
-    window.print();
+    this.onDownloadPdf();
   }
 }

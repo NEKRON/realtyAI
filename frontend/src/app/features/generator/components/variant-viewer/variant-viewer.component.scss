@@ -497,8 +497,24 @@
       &:hover {
         background: #e2e8f0;
       }
+
+      &.btn-download-success {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        animation: pulseSuccess 0.4s ease;
+
+        svg {
+          color: #059669;
+        }
+      }
     }
   }
+}
+
+@keyframes pulseSuccess {
+  0% { transform: scale(0.92); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
 @keyframes slideUp {
