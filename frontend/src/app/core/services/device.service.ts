@@ -5,7 +5,8 @@ import { Preferences } from '@capacitor/preferences';
   providedIn: 'root'
 })
 export class DeviceService {
-  private static readonly DEVICE_ID_KEY = 'realtorcopy_device_id';
+  private static readonly DEVICE_ID_KEY = 'realtycopy_device_id';
+  private static readonly LEGACY_DEVICE_ID_KEY = 'realtorcopy_device_id';
   private cachedDeviceId: string | null = null;
 
   async getDeviceId(): Promise<string> {
@@ -13,7 +14,15 @@ export class DeviceService {
       return this.cachedDeviceId;
     }
 
-    const { value } = await Preferences.get({ key: DeviceService.DEVICE_ID_KEY });
+    let { value } = await Preferences.get({ key: DeviceService.DEVICE_ID_KEY });
+    if (!value) {
+      // Intentar migrar desde la clave anterior si existía
+      const legacy = await Preferences.get({ key: DeviceService.LEGACY_DEVICE_ID_KEY });
+      if (legacy.value) {
+        value = legacy.value;
+        await Preferences.set({ key: DeviceService.DEVICE_ID_KEY, value });
+      }
+    }
     if (value) {
       this.cachedDeviceId = value;
       return value;

@@ -32,7 +32,7 @@ func main() {
 	// 4. Configurar router
 	router := deliveryHttp.NewRouter(listingHandler, accountHandler, photoHandler)
 
-	log.Printf("🚀 Servidor RealtorCopy API iniciado en http://localhost:%s\n", port)
+	log.Printf("🚀 Servidor RealtyCopy API iniciado en http://localhost:%s\n", port)
 	if err := http.ListenAndServe(":"+port, router); err != nil {
 		log.Fatalf("Error al iniciar el servidor: %v", err)
 	}

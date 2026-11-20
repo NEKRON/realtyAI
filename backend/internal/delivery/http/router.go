@@ -21,7 +21,7 @@ func NewRouter(listingHandler *handler.ListingHandler, accountHandler *handler.A
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"healthy","service":"realtorcopy-api"}`))
+		_, _ = w.Write([]byte(`{"status":"healthy","service":"realtycopy-api"}`))
 	})
 
 	// Middleware de CORS y Cabeceras de Ciberseguridad (OWASP Top 10 API)

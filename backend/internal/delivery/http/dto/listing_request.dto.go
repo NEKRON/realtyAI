@@ -60,6 +60,15 @@ func (dto *GenerateListingRequestDTO) SanitizeAndValidate() error {
 		dto.PhotosBase64 = dto.PhotosBase64[:5]
 	}
 
+	// Validar magic bytes de cada foto para bloquear ejecutables o scripts
+	for _, p := range dto.PhotosBase64 {
+		if strings.HasPrefix(p, "data:image/") {
+			if err := ValidateImageMagicBytes(p); err != nil {
+				return errors.New("una de las fotos tiene una firma binaria no válida o insegura")
+			}
+		}
+	}
+
 	// Sanitizar lista de características clave
 	cleanedFeatures := make([]string, 0, len(dto.KeyFeatures))
 	for _, feature := range dto.KeyFeatures {
@@ -70,11 +79,24 @@ func (dto *GenerateListingRequestDTO) SanitizeAndValidate() error {
 	}
 	dto.KeyFeatures = cleanedFeatures
 
-	// Validación estricta Fair Housing Act (FHA) contra términos excluyentes o discriminatorios
+	// Cortafuegos estricto Fair Housing Act (FHA) contra términos excluyentes o discriminatorios
 	prohibitedFHAKeywords := []string{
-		"no kids", "no children", "adults only", "white only", "black only",
-		"christian only", "jewish only", "bachelor pad", "no disabled",
-		"sin niños", "solo adultos", "solo blancos", "solo cristianos", "sin discapacitados",
+		// Familia / Estado civil / Edad
+		"no kids", "no children", "adults only", "mature only", "retirees only", "empty nesters only",
+		"sin niños", "solo adultos", "solo mayores", "solo retirados", "solo jubilados", "pareja sin hijos",
+		// Religión
+		"christian only", "jewish only", "muslim only", "catholic only", "near church", "near synagogue",
+		"near mosque", "solo cristianos", "solo judios", "solo catolicos", "cerca a iglesia",
+		// Raza / Origen nacional / Etnia
+		"white only", "black only", "caucasian only", "hispanic only", "latino only", "asian only",
+		"solo blancos", "solo negros", "solo hispanos", "solo latinos", "comunidad anglo",
+		// Género / Sexo
+		"bachelor pad", "female only", "male only", "solo hombres", "solo mujeres",
+		// Discapacidad / Salud
+		"no disabled", "no handicap", "no wheelchairs", "able-bodied", "healthy only",
+		"sin discapacitados", "sin sillas de ruedas", "solo personas sanas",
+		// Fuente de ingresos
+		"no section 8", "no vouchers", "no subsidized",
 	}
 
 	fullInputToCheck := strings.ToLower(dto.Neighborhood + " " + strings.Join(dto.KeyFeatures, " "))
