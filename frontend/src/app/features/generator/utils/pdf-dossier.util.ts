@@ -389,7 +389,10 @@ export async function downloadPropertyDossierPdf(
 
     ops.push('0.580 0.639 0.722 rg');
     ops.push(
-      `BT /F1 7.2 Tf 35 40 Td (${escapePdfText(`RealtorCopy AI Dossier Engine • Ephemeral Safe Processing • Confidential Real Estate Marketing • ${dateFormatted}`)}) Tj ET`
+      `BT /F1 6.8 Tf 35 41 Td (${escapePdfText(`LEGAL NOTICE: AI marketing draft. Licensed agent must independently verify all specifications prior to MLS publication. Zero liability for factual errors.`)} ) Tj ET`
+    );
+    ops.push(
+      `BT /F1 6.8 Tf 35 32 Td (${escapePdfText(`RealtorCopy AI Dossier Engine • Ephemeral Safe Processing • Confidential Real Estate Marketing • ${dateFormatted}`)}) Tj ET`
     );
 
     const streamContent = ops.join('\n');

@@ -70,5 +70,19 @@ func (dto *GenerateListingRequestDTO) SanitizeAndValidate() error {
 	}
 	dto.KeyFeatures = cleanedFeatures
 
+	// Validación estricta Fair Housing Act (FHA) contra términos excluyentes o discriminatorios
+	prohibitedFHAKeywords := []string{
+		"no kids", "no children", "adults only", "white only", "black only",
+		"christian only", "jewish only", "bachelor pad", "no disabled",
+		"sin niños", "solo adultos", "solo blancos", "solo cristianos", "sin discapacitados",
+	}
+
+	fullInputToCheck := strings.ToLower(dto.Neighborhood + " " + strings.Join(dto.KeyFeatures, " "))
+	for _, kw := range prohibitedFHAKeywords {
+		if strings.Contains(fullInputToCheck, kw) {
+			return errors.New("Violación de la Ley de Vivienda Justa (Fair Housing Act): no se permiten términos excluyentes o discriminatorios en la descripción")
+		}
+	}
+
 	return nil
 }

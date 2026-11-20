@@ -228,6 +228,29 @@
   }
 }
 
+/* Micro-aviso Legal de Verificación Humana */
+.legal-review-reminder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  font-size: 0.72rem;
+  font-weight: 550;
+  color: #64748b;
+  line-height: 1.35;
+
+  .reminder-icon {
+    width: 14px;
+    height: 14px;
+    color: #94a3b8;
+    flex-shrink: 0;
+  }
+}
+
 /* Editorial Copy Surface */
 .editorial-copy-surface {
   background: #fafbfc;
