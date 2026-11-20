@@ -85,8 +85,8 @@ export class VariantViewerComponent {
     this.newListingClicked.emit();
   }
 
-  onDownloadPdf(): void {
-    const success = downloadPropertyDossierPdf(this.listing(), this.activeTab());
+  async onDownloadPdf(): Promise<void> {
+    const success = await downloadPropertyDossierPdf(this.listing(), this.activeTab());
     if (success) {
       this.downloadSuccess.set(true);
       setTimeout(() => {
