@@ -1,0 +1,154 @@
+<div class="luxury-mobile-app-shell">
+  <app-quota-header
+    [credits]="facade.remainingCredits()"
+    [isPremium]="facade.isPremium()"
+    [agentName]="agentProfileService.profile().fullName"
+    [agentInitials]="agentProfileService.initials()"
+    [agentCity]="agentProfileService.profile().city"
+    (upgradeClicked)="activeModal.set('pro')"
+    (profileClicked)="activeModal.set('profile')"
+  />
+
+  <main class="app-main-canvas">
+    @if (facade.isOutOfCredits()) {
+      <div class="soft-alert-banner">
+        <div class="alert-content">
+          <span class="alert-title">Trial Quota Limit (0/5 Credits)</span>
+          <p class="alert-desc">You've reached your free generations limit.</p>
+        </div>
+        <div class="alert-actions">
+          <button type="button" class="btn-alert-action" (click)="facade.restoreFreeCredits()">
+            ↺ Reset 5 Credits
+          </button>
+          <button type="button" class="btn-alert-action btn-upgrade" (click)="activeModal.set('pro')">
+            Upgrade Pro
+          </button>
+        </div>
+      </div>
+    } @else if (facade.error()) {
+      <div class="soft-alert-banner">
+        <div class="alert-content">
+          <span class="alert-title">Notice</span>
+          <p class="alert-desc">{{ facade.error() }}</p>
+        </div>
+      </div>
+    }
+
+    @if (facade.hasActiveListing() && facade.activeListing()) {
+      <app-variant-viewer
+        [listing]="facade.activeListing()!"
+        [copiedKey]="facade.copiedVariant()"
+        (copyClicked)="onCopyRequested($event)"
+        (shareClicked)="onShareRequested($event)"
+        (newListingClicked)="onNewListing()"
+        (favoriteToggled)="facade.toggleFavorite($event)"
+      />
+    } @else if (activeTabNav() === 'studio') {
+      <app-property-form
+        [photos]="photos()"
+        [isGenerating]="facade.isGenerating()"
+        [disabled]="facade.isOutOfCredits()"
+        (formSubmitted)="onFormSubmitted($event)"
+        (viewAllClicked)="activeTabNav.set('saved')"
+      />
+
+      <app-photo-uploader
+        [currentPhotos]="photos()"
+        [isVerifying]="facade.isVerifyingPhoto()"
+        (photoSelected)="onPhotoSelected($event)"
+        (photoRemoved)="onPhotoRemoved($event)"
+      />
+    } @else {
+      <app-history-drawer
+        [history]="facade.history()"
+        [selectedId]="facade.activeListing()?.id || null"
+        (itemSelected)="onHistorySelected($event)"
+        (itemDeleted)="onItemDeleted($event)"
+        (createNewClicked)="onCreateNewFromSaved()"
+      />
+    }
+  </main>
+
+  <nav class="floating-glass-nav" [class.nav-hidden]="isNavHidden()">
+    <button
+      type="button"
+      class="nav-tab-btn"
+      [class.active]="activeTabNav() === 'studio' && !facade.hasActiveListing()"
+      (click)="activeTabNav.set('studio'); onNewListing()"
+    >
+      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg>
+      <span class="nav-label">Home</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-tab-btn"
+      [class.active]="activeTabNav() === 'saved'"
+      (click)="activeTabNav.set('saved'); onNewListing()"
+    >
+      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
+      </svg>
+      <span class="nav-label">Saved</span>
+    </button>
+
+    <button type="button" class="nav-tab-btn" (click)="activeModal.set('legal')">
+      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <span class="nav-label">Legal</span>
+    </button>
+
+    <button type="button" class="nav-tab-btn" (click)="activeModal.set('pro')">
+      <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>
+      </svg>
+      <span class="nav-label">Pro</span>
+    </button>
+  </nav>
+
+  @if (showWelcomeScreen()) {
+    <app-welcome-screen (getStartedClicked)="onWelcomeCompleted()" />
+  }
+
+  <app-pro-modal
+    [isOpen]="activeModal() === 'pro'"
+    (closeRequested)="closeModal()"
+    (startTrialRequested)="onStartProTrial()"
+  />
+
+  <app-quota-modal
+    [isOpen]="activeModal() === 'quota'"
+    (closeRequested)="closeModal()"
+    (restoreCreditsRequested)="facade.restoreFreeCredits(); closeModal()"
+    (upgradeRequested)="activeModal.set('pro')"
+    (viewSavedRequested)="closeModal(); activeTabNav.set('saved')"
+  />
+
+  <app-legal-modal
+    [isOpen]="activeModal() === 'legal'"
+    (closeRequested)="closeModal()"
+    (eraseRequested)="activeModal.set('confirm_erase')"
+  />
+
+  <app-security-alert-modal
+    [alert]="facade.photoSecurityAlert()"
+    (closeRequested)="facade.clearPhotoSecurityAlert()"
+  />
+
+  <app-profile-modal
+    [isOpen]="activeModal() === 'profile'"
+    [initialProfile]="agentProfileService.profile()"
+    (closeRequested)="closeModal()"
+    (saveRequested)="onSaveProfile($event)"
+  />
+
+  <app-confirm-erase-modal
+    [isOpen]="activeModal() === 'confirm_erase'"
+    (cancelRequested)="activeModal.set('legal')"
+    (confirmRequested)="onConfirmEraseAllData()"
+  />
+</div>

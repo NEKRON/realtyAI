@@ -1,0 +1,145 @@
+.modal-backdrop-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: 2000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.22s ease-out;
+
+  @media (min-width: 768px) {
+    align-items: center;
+    padding: 24px;
+  }
+}
+
+.modal-sheet-panel {
+  background: #ffffff;
+  width: 100%;
+  max-width: 480px;
+  border-radius: 32px 32px 0 0;
+  padding: 14px 22px 36px 22px;
+  box-shadow: 0 -12px 48px rgba(15, 23, 42, 0.16);
+  display: flex;
+  flex-direction: column;
+  animation: springUp 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  max-height: 86vh;
+
+  @media (min-width: 768px) {
+    max-width: 520px;
+    border-radius: 28px;
+    padding: 24px 28px 28px 28px;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+    animation: scaleInModal 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+
+    .sheet-drag-handle {
+      display: none;
+    }
+  }
+
+  .sheet-drag-handle {
+    width: 38px;
+    height: 4.5px;
+    background: #e2e8f0;
+    border-radius: 9999px;
+    align-self: center;
+    margin-bottom: 16px;
+  }
+
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 18px;
+
+    .header-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      .sheet-title {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+      }
+
+      .sheet-subtitle {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #64748b;
+      }
+    }
+
+    .btn-sheet-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+
+      svg {
+        width: 16px;
+        height: 16px;
+        color: #64748b;
+      }
+
+      &:hover {
+        background: #e2e8f0;
+
+        svg {
+          color: #0f172a;
+        }
+      }
+    }
+  }
+
+  .sheet-body-content {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-right: 2px;
+  }
+
+  .sheet-actions-slot {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+@keyframes springUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleInModal {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

@@ -1,0 +1,76 @@
+<section class="luxury-photo-card">
+  <div class="card-header-row">
+    <div class="header-titles">
+      <div class="title-with-badge">
+        <h3 class="title">Property Gallery</h3>
+        <span class="shield-active-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          Vision Guard Active
+        </span>
+      </div>
+      <p class="subtitle">Upload 1 to 5 photos to auto-detect finishes, layout & natural lighting.</p>
+    </div>
+    <span class="count-pill">{{ currentPhotos().length }}/{{ maxPhotos() }}</span>
+  </div>
+
+  <div class="photos-strip">
+    @for (photo of currentPhotos(); track photo; let idx = $index) {
+      <div class="photo-thumbnail">
+        <img [src]="photo" alt="Verified property finish" class="thumb-img" />
+        <span class="safety-verified-badge" title="Contenido verificado">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </span>
+        <button type="button" class="btn-remove" (click)="onRemovePhoto(idx)" title="Remove photo">
+          ✕
+        </button>
+      </div>
+    }
+
+    <!-- Slot de Escaneo Activo durante la Cuarentena y Verificación de Seguridad -->
+    @if (isVerifying()) {
+      <div class="photo-scanning-slot">
+        <div class="scanner-core">
+          <svg class="scanner-shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <div class="scanner-ping"></div>
+        </div>
+        <span class="scanner-label">Analizando seguridad...</span>
+      </div>
+    }
+
+    @if (currentPhotos().length < maxPhotos() && !isVerifying()) {
+      <div class="upload-trigger-box">
+        <button type="button" class="btn-trigger" (click)="onAddPhoto()" [disabled]="isProcessing() || isVerifying()">
+          @if (isProcessing()) {
+            <span class="spinner-sm"></span>
+            <span class="btn-text">Processing...</span>
+          } @else {
+            <svg class="camera-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+              <circle cx="12" cy="13" r="3"></circle>
+            </svg>
+            <span class="btn-text">Add Photo</span>
+          }
+        </button>
+        <label class="fallback-label">
+          Upload
+          <input type="file" accept="image/*" (change)="onFileFallback($event)" style="display: none" />
+        </label>
+      </div>
+    }
+  </div>
+
+  <div class="photo-guideline-note">
+    <svg class="shield-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+    </svg>
+    <span>
+      <strong>Filtro de Seguridad Obligatorio:</strong> Solo fotos de arquitectura e interiores de propiedades. Pornografía, desnudez, violencia o contenido gráfico son detectados y bloqueados de inmediato.
+    </span>
+  </div>
+</section>

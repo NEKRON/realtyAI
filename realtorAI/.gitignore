@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Production Builds
+dist/
+frontend/dist/
+build/
+bin/
+
+# Go binaries and runtime data
+backend/data/*.json
+backend/data/*.tmp
+backend/*.exe
+backend/*.exe~
+backend/test_api.exe
+*.exe
+
+# Capacitor & Mobile builds
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/.idea/
+frontend/android/*.iml
+frontend/android/app/*.iml
+frontend/ios/App/build/
+frontend/ios/App/Pods/
+
+# Environment and sensitive keys
+.env
+.env.*
+*.local
+
+# IDE & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs & Diagnostics
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

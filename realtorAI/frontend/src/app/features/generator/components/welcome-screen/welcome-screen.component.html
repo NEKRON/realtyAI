@@ -1,0 +1,32 @@
+<div class="luxury-welcome-overlay" [class.exiting]="isExiting()">
+  <div class="welcome-bg-wrapper">
+    <img src="assets/images/welcome_bg.jpg" alt="Luxury architecture" class="welcome-hero-image" />
+    <div class="welcome-gradient-scrim"></div>
+  </div>
+
+  <!-- Contenido Inferior con Animación Escalonada -->
+  <div class="welcome-bottom-content">
+    <h1 class="welcome-headline">
+      Buy, Sell, Rent Every<br />Property Easily
+    </h1>
+
+    <p class="welcome-subhead">
+      Discover, list, and manage homes, offices, and properties effortlessly today.
+    </p>
+
+    <!-- Indicador de Paginación Estilo Apple -->
+    <div class="carousel-dots-row">
+      <span class="dot-pill active"></span>
+      <span class="dot-pill"></span>
+      <span class="dot-pill"></span>
+    </div>
+
+    <!-- Botón Principal Blanco de Alto Impacto -->
+    <button type="button" class="btn-get-started" (click)="onGetStarted()">
+      <span>Get Started</span>
+      <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </button>
+  </div>
+</div>

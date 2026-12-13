@@ -1,0 +1,258 @@
+.luxury-welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  user-select: none;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &.exiting {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.98);
+    pointer-events: none;
+  }
+}
+
+/* Background Hero con Ken-Burns Effect */
+.welcome-bg-wrapper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+
+  .welcome-hero-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    display: block;
+    animation: kenBurns 16s ease-out infinite alternate;
+  }
+
+  .welcome-gradient-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(15, 23, 42, 0.35) 0%,
+      rgba(15, 23, 42, 0.05) 30%,
+      rgba(15, 23, 42, 0.5) 55%,
+      rgba(15, 23, 42, 0.88) 78%,
+      #0f172a 100%
+    );
+    backdrop-filter: blur(1.5px);
+  }
+}
+
+/* Simulated Status Bar */
+.welcome-status-bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 28px 0 28px;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .signal-svg {
+      width: 15px;
+      height: 15px;
+      color: #ffffff;
+    }
+
+    .battery-capsule {
+      width: 22px;
+      height: 11px;
+      border: 1.5px solid #ffffff;
+      border-radius: 3px;
+      padding: 1.5px;
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        right: -3px;
+        top: 2.5px;
+        width: 1.5px;
+        height: 4px;
+        background: #ffffff;
+        border-radius: 0 1px 1px 0;
+      }
+
+      .battery-fill {
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        border-radius: 1px;
+      }
+    }
+  }
+}
+
+/* Bottom Content Container */
+.welcome-bottom-content {
+  position: relative;
+  z-index: 10;
+  padding: 24px 28px 44px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 520px;
+  margin: 0 auto;
+  width: 100%;
+
+  @media (min-width: 768px) {
+    padding-bottom: 60px;
+  }
+}
+
+.welcome-headline {
+  margin: 0 0 12px 0;
+  font-size: clamp(2rem, 6vw, 2.7rem);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  animation: titleSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+.welcome-subhead {
+  margin: 0 0 24px 0;
+  font-size: clamp(0.88rem, 2.5vw, 1rem);
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.55;
+  max-width: 340px;
+  font-weight: 400;
+  animation: subtitleFade 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+
+/* Carousel Dots Row */
+.carousel-dots-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 28px;
+  animation: dotsPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+
+  .dot-pill {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.4);
+    transition: all 0.3s ease;
+
+    &.active {
+      width: 24px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    }
+  }
+}
+
+/* Button Get Started */
+.btn-get-started {
+  width: 100%;
+  max-width: 380px;
+  background: #ffffff;
+  color: #0f172a;
+  border: none;
+  border-radius: 9999px;
+  padding: 16px 28px;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3), 0 0 20px rgba(255, 255, 255, 0.2);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: btnSpring 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.55s both;
+
+  .arrow-icon {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.2s ease;
+  }
+
+  &:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.4), 0 0 30px rgba(255, 255, 255, 0.35);
+
+    .arrow-icon {
+      transform: translateX(3px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Keyframes de animación */
+@keyframes kenBurns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes titleSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes subtitleFade {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dotsPop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes btnSpring {
+  from {
+    opacity: 0;
+    transform: translateY(25px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

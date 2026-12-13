@@ -1,0 +1,316 @@
+<div class="luxury-studio-container">
+  <!-- Headline Elegante exactamente como la Referencia -->
+  <div class="headline-block">
+    <h1 class="main-title">
+      Explore <span class="bold-text">Modern Living</span><br>Spaces Near You
+    </h1>
+    <p class="subtitle">AI-powered listing copywriter for real estate professionals.</p>
+  </div>
+
+  <!-- Grid Adaptativo (Mobile 1 columna, Tablet/iPad 2 columnas) -->
+  <div class="studio-adaptive-grid">
+    <div class="studio-col-visuals">
+      <!-- Barra de Búsqueda y Filtro (Minimalista con SVGs de la referencia) -->
+      <div class="search-filter-bar">
+        <div class="search-input-wrap">
+          <svg class="search-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            maxlength="60"
+            [value]="neighborhood()"
+            (input)="onNeighborhoodInput($event)"
+            placeholder="Location or neighborhood (e.g. Miami, FL)..."
+          />
+        </div>
+
+        <button type="button" class="filter-action-btn" (click)="scrollToParams()" title="Jump to Listing Parameters">
+          <svg class="filter-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Selector Horizontal de Categorías (Icons SVG Minimalistas) -->
+      <div class="categories-scroll">
+        @for (cat of categories; track cat.type) {
+          <button
+            type="button"
+            class="category-pill"
+            [class.active]="propertyType() === cat.type"
+            (click)="selectCategory(cat.type)"
+          >
+            <span class="pill-svg-wrap">
+              @switch (cat.iconType) {
+                @case ('home') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                  </svg>
+                }
+                @case ('apartment') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                    <line x1="9" y1="22" x2="9" y2="22.01"></line>
+                    <line x1="15" y1="22" x2="15" y2="22.01"></line>
+                    <line x1="9" y1="18" x2="9" y2="18.01"></line>
+                    <line x1="15" y1="18" x2="15" y2="18.01"></line>
+                    <line x1="9" y1="14" x2="9" y2="14.01"></line>
+                    <line x1="15" y1="14" x2="15" y2="14.01"></line>
+                    <line x1="9" y1="10" x2="9" y2="10.01"></line>
+                    <line x1="15" y1="10" x2="15" y2="10.01"></line>
+                    <line x1="9" y1="6" x2="9" y2="6.01"></line>
+                    <line x1="15" y1="6" x2="15" y2="6.01"></line>
+                  </svg>
+                }
+                @case ('townhouse') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"></path>
+                    <path d="M2 20h20"></path>
+                    <path d="M14 12v.01"></path>
+                  </svg>
+                }
+                @case ('villa') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="21" x2="21" y2="21"></line>
+                    <line x1="6" y1="18" x2="6" y2="11"></line>
+                    <line x1="10" y1="18" x2="10" y2="11"></line>
+                    <line x1="14" y1="18" x2="14" y2="11"></line>
+                    <line x1="18" y1="18" x2="18" y2="11"></line>
+                    <polygon points="12 2 20 7 4 7"></polygon>
+                  </svg>
+                }
+                @case ('office') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                  </svg>
+                }
+              }
+            </span>
+            <span class="pill-label">{{ cat.label }}</span>
+          </button>
+        }
+      </div>
+
+      <!-- Sección Top Property (Tarjeta Hero) -->
+      <div class="top-property-section">
+        <div class="section-header-row">
+          <h3 class="section-heading">Top Property</h3>
+          <button type="button" class="link-view-all-btn" (click)="onViewAll()">View All</button>
+        </div>
+
+        <div class="property-hero-card">
+          <div class="image-wrapper">
+            <img [src]="activePreviewPhoto()" alt="Property hero" class="hero-image" />
+            
+            <button
+              type="button"
+              class="floating-heart-btn"
+              [class.favorited]="isFavorite()"
+              (click)="toggleFavorite()"
+              [title]="isFavorite() ? 'Remove from favorites' : 'Mark as favorite'"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                [attr.fill]="isFavorite() ? '#ef4444' : 'none'"
+                [attr.stroke]="isFavorite() ? '#ef4444' : 'currentColor'"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              </svg>
+            </button>
+
+            <div class="hero-card-meta">
+              <div class="location-tag">
+                <svg class="meta-pin-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span>{{ neighborhood() || 'Prime Location' }}</span>
+              </div>
+
+              <h2 class="property-name">{{ propertyTitle() || 'Untitled Property' }}</h2>
+
+              <div class="price-rating-capsule">
+                <span class="price-val">{{ priceDisplay() || '$850,000' }}</span>
+                <span class="divider">•</span>
+                <span class="rating-val">{{ bedrooms() }} Beds · {{ bathrooms() }} Baths</span>
+              </div>
+
+              <button
+                type="button"
+                class="btn-card-details"
+                [class.generating]="isGenerating()"
+                [disabled]="disabled() || isGenerating()"
+                (click)="onSubmit()"
+              >
+                @if (isGenerating()) {
+                  <div class="generating-status">
+                    <span class="pulse-sparkle">✦</span>
+                    <span>Analyzing Vision & Generating Copies...</span>
+                  </div>
+                  <div class="spinner-ring"></div>
+                } @else {
+                  <span>Generate Listing Details</span>
+                  <span class="arrow-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                  </span>
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna Derecha: Parámetros del Formulario, Tonos y Acabados -->
+    <div class="studio-col-controls">
+      <!-- Especificaciones Rápidas con Steppers Limpios -->
+      <div id="listing-params-card" class="specs-steppers-card">
+        <h3 class="section-heading">Listing Parameters</h3>
+
+        @if (validationError()) {
+          <div class="form-validation-msg">{{ validationError() }}</div>
+        }
+
+        <div class="stepper-item full-width-param">
+          <span class="item-label">Property Name / Title</span>
+          <input
+            type="text"
+            class="stepper-input"
+            maxlength="70"
+            [value]="propertyTitle()"
+            (input)="onPropertyTitleInput($event)"
+            placeholder="e.g. Sunset Villa Residence"
+          />
+        </div>
+
+        <div class="steppers-grid">
+          <div class="stepper-item">
+            <span class="item-label">Bedrooms</span>
+            <div class="stepper-buttons">
+              <button type="button" class="btn-step" (click)="stepBedrooms(-1)">−</button>
+              <span class="step-num">{{ bedrooms() }}</span>
+              <button type="button" class="btn-step" (click)="stepBedrooms(1)">+</button>
+            </div>
+          </div>
+
+          <div class="stepper-item">
+            <span class="item-label">Bathrooms</span>
+            <div class="stepper-buttons">
+              <button type="button" class="btn-step" (click)="stepBathrooms(-1)">−</button>
+              <span class="step-num">{{ bathrooms() }}</span>
+              <button type="button" class="btn-step" (click)="stepBathrooms(1)">+</button>
+            </div>
+          </div>
+
+          <div class="stepper-item">
+            <span class="item-label">Sq Ft Area</span>
+            <input
+              type="text"
+              inputmode="numeric"
+              class="stepper-input"
+              maxlength="6"
+              [value]="squareFeet() || ''"
+              (input)="onSquareFeetInput($event)"
+              (blur)="onSquareFeetBlur()"
+              placeholder="2850"
+            />
+          </div>
+
+          <div class="stepper-item">
+            <span class="item-label">List Price</span>
+            <input
+              type="text"
+              class="stepper-input"
+              maxlength="20"
+              [value]="priceDisplay()"
+              (input)="onPriceInput($event)"
+              placeholder="$850,000"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector de Idioma (Language) -->
+      <div class="tones-card">
+        <h3 class="section-heading">Listing Language / Idioma</h3>
+        <div class="tones-flex">
+          @for (lang of languages; track lang.code) {
+            <button
+              type="button"
+              class="minimal-tone-pill"
+              [class.active]="language() === lang.code"
+              (click)="selectLanguage(lang.code)"
+            >
+              <span>{{ lang.flag }}</span>
+              <span>{{ lang.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Tono de Redacción (Pills Minimalistas) -->
+      <div class="tones-card">
+        <h3 class="section-heading">Copywriting Tone</h3>
+        <div class="tones-flex">
+          @for (t of tones; track t.value) {
+            <button
+              type="button"
+              class="minimal-tone-pill"
+              [class.active]="tone() === t.value"
+              (click)="tone.set(t.value)"
+            >
+              {{ t.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Amenidades y Acabados -->
+      <div class="amenities-card">
+        <div class="amenities-head">
+          <h3 class="section-heading">Architectural Finishes</h3>
+          <span class="amenity-counter">{{ selectedFeatures().length }} selected</span>
+        </div>
+
+        <div class="amenities-chips-wrap">
+          @for (feat of availableFeatures; track feat) {
+            <button
+              type="button"
+              class="minimal-amenity-pill"
+              [class.active]="selectedFeatures().includes(feat)"
+              (click)="toggleFeature(feat)"
+            >
+              @if (selectedFeatures().includes(feat)) {
+                <span class="dot-active">•</span>
+              }
+              <span>{{ feat }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Fair Housing Compliance Bar -->
+      <div class="fha-minimal-note">
+        <span class="fha-badge">FHA COMPLIANT</span>
+        <p>100% compliant with US Fair Housing Act and MLS regulations.</p>
+      </div>
+    </div>
+  </div>
+</div>
