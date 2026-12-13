@@ -5,8 +5,7 @@ const config: CapacitorConfig = {
   appName: 'RealtyCopy AI',
   webDir: 'dist/frontend/browser',
   server: {
-    androidScheme: 'http',
-    cleartext: true
+    androidScheme: 'https'
   },
   plugins: {
     Camera: {

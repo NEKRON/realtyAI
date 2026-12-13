@@ -1,6 +1,5 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Capacitor } from '@capacitor/core';
 import { Observable } from 'rxjs';
 import { GenerateListingRequestDto } from '../interfaces/generate-listing-request.dto';
 import { GenerateListingResponseDto } from '../interfaces/generate-listing-response.dto';
@@ -12,10 +11,7 @@ import { VerifyPhotoResponseDto } from '../interfaces/verify-photo-response.dto'
 })
 export class GeneratorApiService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl =
-    Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
-      ? 'http://10.0.2.2:8085/api/v1'
-      : 'http://localhost:8085/api/v1';
+  private readonly baseUrl = 'https://realtyai-production-9f1dff53.up.railway.app/api/v1';
 
   generateListing(payload: GenerateListingRequestDto): Observable<GenerateListingResponseDto> {
     return this.http.post<GenerateListingResponseDto>(`${this.baseUrl}/listings/generate`, payload);

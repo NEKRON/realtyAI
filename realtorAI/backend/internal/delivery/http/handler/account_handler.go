@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"microapps/backend/internal/delivery/http/dto"
 	"microapps/backend/internal/usecase"
 )
 
@@ -17,24 +18,34 @@ func NewAccountHandler(uc *usecase.ListingUseCase) *AccountHandler {
 	return &AccountHandler{listingUseCase: uc}
 }
 
-// DeleteAccount procesa la eliminación de la cuenta (Cumplimiento Apple Guideline 5.1.1(v))
+// DeleteAccount procesa la eliminación de la cuenta y datos asociados al dispositivo
 func (h *AccountHandler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete && r.Method != http.MethodPost {
 		http.Error(w, `{"error":"Método no permitido"}`, http.StatusMethodNotAllowed)
 		return
 	}
 
-	deviceID := r.URL.Query().Get("device_id")
-	if deviceID == "" {
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+
+	rawDeviceID := r.URL.Query().Get("device_id")
+	if rawDeviceID == "" && r.Body != nil {
 		var body struct {
 			DeviceID string `json:"device_id"`
 		}
-		_ = json.NewDecoder(r.Body).Decode(&body)
-		deviceID = body.DeviceID
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+		_ = decoder.Decode(&body)
+		rawDeviceID = body.DeviceID
 	}
 
-	if deviceID == "" {
-		deviceID = "all"
+	deviceID, err := dto.ValidateDeviceID(rawDeviceID)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"error": err.Error(),
+		})
+		return
 	}
 
 	h.listingUseCase.DeleteAccount(deviceID)

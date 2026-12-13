@@ -3,7 +3,9 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"microapps/backend/internal/delivery/http/dto"
@@ -65,11 +67,19 @@ func (h *ListingHandler) GenerateListing(w http.ResponseWriter, r *http.Request)
 		w.Header().Set("Content-Type", "application/json")
 		if err == usecase.ErrInsufficientCredits {
 			w.WriteHeader(http.StatusPaymentRequired)
-		} else {
-			w.WriteHeader(http.StatusInternalServerError)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
 		}
+		if strings.Contains(err.Error(), "foto rechazada") || strings.Contains(err.Error(), "inappropriate_content") {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
+		}
+		// Enmascarar errores internos/OpenAI para nunca filtrar detalles de infraestructura
+		log.Printf("[GenerateListing] Error interno: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
 		_ = json.NewEncoder(w).Encode(map[string]string{
-			"error": err.Error(),
+			"error": "No se pudo completar la generación en este momento. Intenta nuevamente.",
 		})
 		return
 	}
@@ -86,11 +96,11 @@ func (h *ListingHandler) GetQuota(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	deviceID := r.URL.Query().Get("device_id")
-	if deviceID == "" {
+	deviceID, err := dto.ValidateDeviceID(r.URL.Query().Get("device_id"))
+	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "device_id es requerido"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 		return
 	}
 
@@ -106,20 +116,26 @@ func (h *ListingHandler) SubscribePro(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+
 	var payload struct {
 		DeviceID string `json:"device_id"`
 	}
 
-	_ = json.NewDecoder(r.Body).Decode(&payload)
-	deviceID := payload.DeviceID
-	if deviceID == "" {
-		deviceID = r.URL.Query().Get("device_id")
-	}
-
-	if deviceID == "" {
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&payload); err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "device_id es requerido"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Solicitud inválida"})
+		return
+	}
+
+	deviceID, err := dto.ValidateDeviceID(payload.DeviceID)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 		return
 	}
 
