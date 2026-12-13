@@ -30,6 +30,24 @@ frontend/ios/App/Pods/
 .env
 .env.*
 *.local
+*.pem
+*.key
+*.p12
+*.mobileprovision
+
+# Android & iOS Signing / Store Secrets
+*.jks
+*.keystore
+keystore.properties
+frontend/android/local.properties
+frontend/android/app/google-services.json
+frontend/ios/App/App/GoogleService-Info.plist
+*.aab
+*.apk
+
+# Angular cache
+.angular/
+frontend/.angular/
 
 # IDE & OS files
 .DS_Store

@@ -1,5 +1,0 @@
-export enum ListingVariantEnum {
-  MLS_STANDARD = 'MLS_STANDARD',
-  EMOTIONAL_STORY = 'EMOTIONAL_STORY',
-  SOCIAL_HOOKS = 'SOCIAL_HOOKS'
-}
