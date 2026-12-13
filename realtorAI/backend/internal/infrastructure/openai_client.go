@@ -18,16 +18,18 @@ import (
 	"microapps/backend/internal/domain"
 )
 
-// OpenAIClient gestiona la comunicación con OpenAI GPT-4o-mini / Vision
+// OpenAIClient gestiona la comunicación con Google Gemini (gratis) u OpenAI GPT-4o-mini
 type OpenAIClient struct {
-	apiKey     string
-	httpClient *http.Client
+	apiKey       string
+	geminiAPIKey string
+	httpClient   *http.Client
 }
 
 // NewOpenAIClient crea una nueva instancia del cliente de IA
 func NewOpenAIClient() *OpenAIClient {
 	return &OpenAIClient{
-		apiKey: os.Getenv("OPENAI_API_KEY"),
+		apiKey:       os.Getenv("OPENAI_API_KEY"),
+		geminiAPIKey: os.Getenv("GEMINI_API_KEY"),
 		httpClient: &http.Client{
 			Timeout: 25 * time.Second,
 		},
@@ -95,7 +97,12 @@ func (c *OpenAIClient) GenerateListings(
 	photosBase64 []string,
 ) (*domain.ListingVariants, []string, error) {
 
-	// Si no hay API Key configurada, usar generación de desarrollo de alta calidad
+	// Prioridad 1: Google Gemini API (Free Tier $0 con Visión nativa)
+	if c.geminiAPIKey != "" {
+		return c.generateWithGemini(ctx, propertyType, bedrooms, bathrooms, sqft, style, features, neighborhood, tone, language, photosBase64)
+	}
+
+	// Prioridad 2: Si no hay ninguna API Key configurada, usar generación de desarrollo de alta calidad
 	if c.apiKey == "" || c.apiKey == "mock" {
 		return c.generateDevelopmentMock(propertyType, bedrooms, bathrooms, sqft, style, features, neighborhood, tone, language)
 	}
@@ -226,6 +233,159 @@ func (c *OpenAIClient) GenerateListings(
 	}
 
 	return variants, parsedResult.DetectedFeatures, nil
+}
+
+// generateWithGemini invoca Google Gemini 2.5 Flash (Free Tier $0) con soporte nativo de Visión y JSON
+func (c *OpenAIClient) generateWithGemini(
+	ctx context.Context,
+	propertyType string,
+	bedrooms int,
+	bathrooms float64,
+	sqft int,
+	style string,
+	features []string,
+	neighborhood string,
+	tone string,
+	language string,
+	photosBase64 []string,
+) (*domain.ListingVariants, []string, error) {
+	userPrompt := fmt.Sprintf(
+		"%s\n\nPROPERTY DATA:\nProperty Type: %s\nBedrooms: %d\nBathrooms: %.0f\nSquare Feet: %d\nArchitectural Style: %s\nNeighborhood: %s\nKey Features: %s\nTone: %s\nTarget Language: %s",
+		SystemPromptFairHousing, propertyType, bedrooms, bathrooms, sqft, style, neighborhood, strings.Join(features, ", "), tone, language,
+	)
+
+	parts := []map[string]any{
+		{"text": userPrompt},
+	}
+
+	for _, photo := range photosBase64 {
+		if strings.HasPrefix(photo, "data:image/") {
+			if idx := strings.Index(photo, ","); idx != -1 {
+				header := photo[:idx]
+				b64Data := photo[idx+1:]
+				mimeType := "image/jpeg"
+				if strings.Contains(header, "image/png") {
+					mimeType = "image/png"
+				} else if strings.Contains(header, "image/webp") {
+					mimeType = "image/webp"
+				}
+				parts = append(parts, map[string]any{
+					"inline_data": map[string]string{
+						"mime_type": mimeType,
+						"data":      b64Data,
+					},
+				})
+			}
+		}
+	}
+
+	reqBody := map[string]any{
+		"contents": []map[string]any{
+			{"parts": parts},
+		},
+		"generationConfig": map[string]any{
+			"temperature":      0.7,
+			"responseMimeType": "application/json",
+		},
+	}
+
+	jsonBytes, err := json.Marshal(reqBody)
+	if err != nil {
+		return nil, nil, fmt.Errorf("error serializando petición a Gemini: %w", err)
+	}
+
+	endpoint := "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + c.geminiAPIKey
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(jsonBytes))
+	if err != nil {
+		return nil, nil, fmt.Errorf("error creando request Gemini: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(httpReq)
+	if err != nil {
+		return nil, nil, fmt.Errorf("error comunicando con Gemini: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		respBody, _ := io.ReadAll(resp.Body)
+		return nil, nil, fmt.Errorf("Gemini API error (%d): %s", resp.StatusCode, string(respBody))
+	}
+
+	var geminiResp struct {
+		Candidates []struct {
+			Content struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(&geminiResp); err != nil {
+		return nil, nil, fmt.Errorf("error decodificando respuesta Gemini: %w", err)
+	}
+
+	if len(geminiResp.Candidates) == 0 || len(geminiResp.Candidates[0].Content.Parts) == 0 {
+		return nil, nil, fmt.Errorf("respuesta vacía de Gemini")
+	}
+
+	rawJSON := strings.TrimSpace(geminiResp.Candidates[0].Content.Parts[0].Text)
+	rawJSON = strings.TrimPrefix(rawJSON, "```json")
+	rawJSON = strings.TrimPrefix(rawJSON, "```")
+	rawJSON = strings.TrimSuffix(rawJSON, "```")
+	rawJSON = strings.TrimSpace(rawJSON)
+
+	var parsedResult struct {
+		Error       string `json:"error"`
+		Message     string `json:"message"`
+		MLSStandard struct {
+			Title string `json:"title"`
+			Body  string `json:"body"`
+		} `json:"mls_standard"`
+		EmotionalStory struct {
+			Title string `json:"title"`
+			Body  string `json:"body"`
+		} `json:"emotional_story"`
+		SocialHooks struct {
+			Hook         string   `json:"hook"`
+			Body         string   `json:"body"`
+			Hashtags     []string `json:"hashtags"`
+			CallToAction string   `json:"call_to_action"`
+		} `json:"social_hooks"`
+		DetectedFeatures []string `json:"detected_features"`
+	}
+
+	if err := json.Unmarshal([]byte(rawJSON), &parsedResult); err != nil {
+		return nil, nil, fmt.Errorf("error parseando JSON de Gemini: %w", err)
+	}
+
+	if parsedResult.Error != "" {
+		msg := parsedResult.Message
+		if msg == "" {
+			msg = "La imagen subida no parece ser una propiedad inmobiliaria o contiene material no permitido."
+		}
+		return nil, nil, fmt.Errorf("rechazo de contenido: %s", msg)
+	}
+
+	return &domain.ListingVariants{
+		MLSStandard: domain.MLSStandardListing{
+			Title:     parsedResult.MLSStandard.Title,
+			Body:      parsedResult.MLSStandard.Body,
+			WordCount: len(strings.Fields(parsedResult.MLSStandard.Body)),
+		},
+		EmotionalStory: domain.EmotionalStoryListing{
+			Title:     parsedResult.EmotionalStory.Title,
+			Body:      parsedResult.EmotionalStory.Body,
+			WordCount: len(strings.Fields(parsedResult.EmotionalStory.Body)),
+		},
+		SocialHooks: domain.SocialHooksListing{
+			Hook:         parsedResult.SocialHooks.Hook,
+			Body:         parsedResult.SocialHooks.Body,
+			Hashtags:     parsedResult.SocialHooks.Hashtags,
+			CallToAction: parsedResult.SocialHooks.CallToAction,
+		},
+	}, parsedResult.DetectedFeatures, nil
 }
 
 // generateDevelopmentMock proporciona respuestas realistas y de alto valor sin consumir tokens durante desarrollo

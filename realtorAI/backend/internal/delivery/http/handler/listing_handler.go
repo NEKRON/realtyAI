@@ -77,9 +77,16 @@ func (h *ListingHandler) GenerateListing(w http.ResponseWriter, r *http.Request)
 		}
 		// Enmascarar errores internos/OpenAI para nunca filtrar detalles de infraestructura
 		log.Printf("[GenerateListing] Error interno: %v", err)
+		clientMsg := "No se pudo completar la generación en este momento. Intenta nuevamente."
+		errStr := err.Error()
+		if strings.Contains(errStr, "insufficient_quota") || strings.Contains(errStr, "OpenAI API error (429)") {
+			clientMsg = "Saldo o cuota de OpenAI agotada. Verifica tu saldo de facturación en platform.openai.com."
+		} else if strings.Contains(errStr, "OpenAI API error (401)") {
+			clientMsg = "Clave de API de OpenAI inválida o expirada en el servidor."
+		}
 		w.WriteHeader(http.StatusInternalServerError)
 		_ = json.NewEncoder(w).Encode(map[string]string{
-			"error": "No se pudo completar la generación en este momento. Intenta nuevamente.",
+			"error": clientMsg,
 		})
 		return
 	}
