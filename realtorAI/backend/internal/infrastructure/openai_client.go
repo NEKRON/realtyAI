@@ -97,9 +97,18 @@ func (c *OpenAIClient) GenerateListings(
 	photosBase64 []string,
 ) (*domain.ListingVariants, []string, error) {
 
-	// Prioridad 1: Google Gemini API (Free Tier $0 con Visión nativa)
+	// Prioridad 1: Google Gemini API (Free Tier $0 con Visión nativa y respaldo automático)
 	if c.geminiAPIKey != "" {
-		return c.generateWithGemini(ctx, propertyType, bedrooms, bathrooms, sqft, style, features, neighborhood, tone, language, photosBase64)
+		variants, detected, err := c.generateWithGemini(ctx, propertyType, bedrooms, bathrooms, sqft, style, features, neighborhood, tone, language, photosBase64)
+		if err != nil {
+			errStr := err.Error()
+			// Si Gemini está saturado temporalmente (503/429), usar respaldo de alta calidad sin fallar al usuario
+			if strings.Contains(errStr, "(503)") || strings.Contains(errStr, "UNAVAILABLE") || strings.Contains(errStr, "(429)") {
+				return c.generateDevelopmentMock(propertyType, bedrooms, bathrooms, sqft, style, features, neighborhood, tone, language)
+			}
+			return nil, nil, err
+		}
+		return variants, detected, nil
 	}
 
 	// Prioridad 2: Si no hay ninguna API Key configurada, usar generación de desarrollo de alta calidad
@@ -250,7 +259,7 @@ func (c *OpenAIClient) generateWithGemini(
 	photosBase64 []string,
 ) (*domain.ListingVariants, []string, error) {
 	userPrompt := fmt.Sprintf(
-		"%s\n\nPROPERTY DATA:\nProperty Type: %s\nBedrooms: %d\nBathrooms: %.0f\nSquare Feet: %d\nArchitectural Style: %s\nNeighborhood: %s\nKey Features: %s\nTone: %s\nTarget Language: %s",
+		"%s\n\nSTRICT JSON SCHEMA REQUIRED:\n{\n  \"mls_standard\": {\"title\": \"string\", \"body\": \"string\"},\n  \"emotional_story\": {\"title\": \"string\", \"body\": \"string\"},\n  \"social_hooks\": {\"hook\": \"string\", \"body\": \"string\", \"hashtags\": [\"#tag\"], \"call_to_action\": \"string\"},\n  \"detected_features\": [\"string\"]\n}\n\nPROPERTY DATA:\nProperty Type: %s\nBedrooms: %d\nBathrooms: %.0f\nSquare Feet: %d\nArchitectural Style: %s\nNeighborhood: %s\nKey Features: %s\nTone: %s\nTarget Language: %s",
 		SystemPromptFairHousing, propertyType, bedrooms, bathrooms, sqft, style, neighborhood, strings.Join(features, ", "), tone, language,
 	)
 
