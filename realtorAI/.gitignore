@@ -57,6 +57,12 @@ Thumbs.db
 *.swp
 *.swo
 
+# AI & Internal Documentation (never push to repo)
+.agents/
+.gemini/
+docs/
+GEMINI.md
+
 # Logs & Diagnostics
 *.log
 npm-debug.log*
