@@ -294,7 +294,7 @@ func (c *OpenAIClient) generateWithGemini(
 		return nil, nil, fmt.Errorf("error serializando petición a Gemini: %w", err)
 	}
 
-	endpoint := "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + c.geminiAPIKey
+	endpoint := "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + c.geminiAPIKey
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(jsonBytes))
 	if err != nil {
 		return nil, nil, fmt.Errorf("error creando request Gemini: %w", err)
