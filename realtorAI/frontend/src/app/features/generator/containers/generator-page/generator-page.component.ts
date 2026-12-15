@@ -90,8 +90,8 @@ export class GeneratorPageComponent {
     this.facade.copyText(event.text, event.key);
   }
 
-  protected onShareRequested(event: { title: string; text: string }): void {
-    this.facade.share(event.title, event.text);
+  protected onShareRequested(event: { title: string; text: string; imageDataUrl?: string }): void {
+    this.facade.share(event.title, event.text, event.imageDataUrl);
   }
 
   protected onHistorySelected(item: GeneratedListingInterface): void {

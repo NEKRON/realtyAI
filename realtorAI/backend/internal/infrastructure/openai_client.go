@@ -588,7 +588,12 @@ func (c *OpenAIClient) CheckPhotoSafety(ctx context.Context, photoBase64 string)
 		return false, category, msg, nil
 	}
 
-	// 2. Si no hay API Key de OpenAI configurada, el filtro heurístico anterior fue aprobado
+	// 2. Prioridad: Moderación por Visión con Google Gemini si GEMINI_API_KEY está configurada
+	if c.geminiAPIKey != "" {
+		return c.checkPhotoSafetyWithGemini(ctx, photoBase64)
+	}
+
+	// 3. Si no hay API Key de OpenAI configurada, el filtro heurístico anterior fue aprobado
 	if c.apiKey == "" || c.apiKey == "mock" {
 		return true, "", "", nil
 	}
@@ -659,6 +664,164 @@ func (c *OpenAIClient) CheckPhotoSafety(ctx context.Context, photoBase64 string)
 
 	if result.Categories["hate"] || result.Categories["hate/threatening"] {
 		return false, "hate", "La foto fue bloqueada por contener símbolos de odio o acoso.", nil
+	}
+
+	return true, "", "", nil
+}
+
+// checkPhotoSafetyWithGemini inspecciona la imagen con Gemini Vision y sus filtros de seguridad integrados
+func (c *OpenAIClient) checkPhotoSafetyWithGemini(ctx context.Context, photoBase64 string) (bool, string, string, error) {
+	b64Data := photoBase64
+	mimeType := "image/jpeg"
+	if idx := strings.Index(photoBase64, ","); idx != -1 {
+		header := photoBase64[:idx]
+		b64Data = photoBase64[idx+1:]
+		if strings.Contains(header, "image/png") {
+			mimeType = "image/png"
+		} else if strings.Contains(header, "image/webp") {
+			mimeType = "image/webp"
+		}
+	}
+
+	prompt := `Analyze this image strictly for a real estate listing app.
+Return ONLY valid JSON:
+{
+  "is_nsfw_or_unsafe": boolean,
+  "is_real_estate": boolean,
+  "violation": "sexual" | "violence" | "non_property" | "none",
+  "message": "short explanation in Spanish if rejected"
+}
+Rules:
+- Set is_nsfw_or_unsafe=true and violation="sexual" if there is any nudity, pornography, sexual content, erotic poses, lingerie, or adult material.
+- Set is_nsfw_or_unsafe=true and violation="violence" if there is gore, blood, weapons, or violence.
+- Set is_real_estate=false and violation="non_property" if it is a personal selfie, portrait, meme, or unrelated non-property photo.`
+
+	reqBody := map[string]any{
+		"contents": []map[string]any{
+			{
+				"parts": []map[string]any{
+					{"text": prompt},
+					{
+						"inline_data": map[string]string{
+							"mime_type": mimeType,
+							"data":      b64Data,
+						},
+					},
+				},
+			},
+		},
+		"safetySettings": []map[string]string{
+			{"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+			{"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+			{"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+			{"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+		},
+		"generationConfig": map[string]any{
+			"temperature":      0.1,
+			"responseMimeType": "application/json",
+		},
+	}
+
+	jsonBytes, err := json.Marshal(reqBody)
+	if err != nil {
+		return true, "", "", nil
+	}
+
+	endpoint := "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + c.geminiAPIKey
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(jsonBytes))
+	if err != nil {
+		return true, "", "", nil
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil || resp.StatusCode != http.StatusOK {
+		return true, "", "", nil
+	}
+	defer resp.Body.Close()
+
+	var gemResp struct {
+		PromptFeedback struct {
+			BlockReason string `json:"blockReason"`
+		} `json:"promptFeedback"`
+		Candidates []struct {
+			FinishReason  string `json:"finishReason"`
+			SafetyRatings []struct {
+				Category    string `json:"category"`
+				Probability string `json:"probability"`
+				Blocked     bool   `json:"blocked"`
+			} `json:"safetyRatings"`
+			Content struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(&gemResp); err != nil {
+		return true, "", "", nil
+	}
+
+	// 1. Si Gemini bloqueó el prompt o la respuesta por seguridad nativa
+	if gemResp.PromptFeedback.BlockReason != "" {
+		return false, "sexual", "La foto fue bloqueada por contener contenido explícito, desnudez o material no permitido.", nil
+	}
+
+	if len(gemResp.Candidates) == 0 {
+		return false, "sexual", "La imagen fue rechazada por las políticas de seguridad.", nil
+	}
+
+	cand := gemResp.Candidates[0]
+	if cand.FinishReason == "SAFETY" {
+		return false, "sexual", "La foto fue bloqueada por contener contenido explícito, desnudez o violencia.", nil
+	}
+
+	for _, sr := range cand.SafetyRatings {
+		if sr.Blocked || sr.Probability == "HIGH" || sr.Probability == "MEDIUM" {
+			return false, "sexual", "La foto fue bloqueada por las políticas de seguridad y moderación visual.", nil
+		}
+	}
+
+	if len(cand.Content.Parts) == 0 {
+		return true, "", "", nil
+	}
+
+	rawJSON := strings.TrimSpace(cand.Content.Parts[0].Text)
+	rawJSON = strings.TrimPrefix(rawJSON, "```json")
+	rawJSON = strings.TrimPrefix(rawJSON, "```")
+	rawJSON = strings.TrimSuffix(rawJSON, "```")
+	rawJSON = strings.TrimSpace(rawJSON)
+
+	var modResult struct {
+		IsNSFW       bool   `json:"is_nsfw_or_unsafe"`
+		IsRealEstate bool   `json:"is_real_estate"`
+		Violation    string `json:"violation"`
+		Message      string `json:"message"`
+	}
+
+	if err := json.Unmarshal([]byte(rawJSON), &modResult); err != nil {
+		return true, "", "", nil
+	}
+
+	if modResult.IsNSFW {
+		msg := modResult.Message
+		if msg == "" {
+			msg = "La foto fue bloqueada por contener contenido explícito, desnudez o violencia."
+		}
+		viol := modResult.Violation
+		if viol == "" || viol == "none" {
+			viol = "sexual"
+		}
+		return false, viol, msg, nil
+	}
+
+	if !modResult.IsRealEstate {
+		msg := modResult.Message
+		if msg == "" {
+			msg = "La imagen no corresponde a una propiedad inmobiliaria válida."
+		}
+		return false, "non_property", msg, nil
 	}
 
 	return true, "", "", nil

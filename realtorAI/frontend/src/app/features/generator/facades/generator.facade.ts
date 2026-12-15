@@ -1,5 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Clipboard } from '@capacitor/clipboard';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
 import { Share } from '@capacitor/share';
@@ -167,8 +169,37 @@ export class GeneratorFacade {
     }
   }
 
-  async share(title: string, text: string): Promise<void> {
+  async share(title: string, text: string, imageDataUrl?: string): Promise<void> {
     try {
+      if (imageDataUrl && Capacitor.isNativePlatform()) {
+        const commaIdx = imageDataUrl.indexOf(',');
+        const base64Data = commaIdx !== -1 ? imageDataUrl.substring(commaIdx + 1) : imageDataUrl;
+        const fileName = `realtycopy_post_${Date.now()}.jpg`;
+        const saved = await Filesystem.writeFile({
+          path: fileName,
+          data: base64Data,
+          directory: Directory.Cache
+        });
+
+        await Share.share({
+          title,
+          text,
+          files: [saved.uri],
+          dialogTitle: 'Compartir Post con Imagen'
+        });
+        return;
+      }
+
+      if (imageDataUrl && navigator.share) {
+        const res = await fetch(imageDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], 'RealtyCopy-Post.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title, text, files: [file] });
+          return;
+        }
+      }
+
       if (await Share.canShare().then(res => res.value).catch(() => false)) {
         await Share.share({ title, text, dialogTitle: 'Compartir descripción' });
       } else if (navigator.share) {

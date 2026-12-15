@@ -67,6 +67,9 @@
 .user-profile-btn {
   display: flex;
   align-items: center;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   background: transparent;
   border: none;
   padding: 0;
@@ -74,7 +77,6 @@
   cursor: pointer;
   font-family: inherit;
   gap: 10px;
-  min-width: 0;
 
   .avatar-circle {
     width: 40px;
@@ -96,14 +98,18 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    flex: 1;
     min-width: 0;
 
     .greeting {
-      font-size: 0.96rem;
+      font-size: 0.94rem;
       font-weight: 800;
       color: #0f172a;
       letter-spacing: -0.02em;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
     }
 
     .location-pill {

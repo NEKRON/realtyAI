@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { ListingVariantEnum } from '../../enums/listing-variant.enum';
 import { GeneratedListingInterface } from '../../interfaces/generated-listing.interface';
 import { humanizeText } from '../../mappers/listing.mapper';
 import { downloadPropertyDossierPdf } from '../../utils/pdf-dossier.util';
+import { FlyerFormat, generateSocialFlyerDataUrl } from '../../utils/social-flyer.util';
 
 @Component({
   selector: 'app-variant-viewer',
@@ -16,13 +17,57 @@ export class VariantViewerComponent {
   readonly copiedKey = input<string | null>(null);
 
   readonly copyClicked = output<{ text: string; key: string }>();
-  readonly shareClicked = output<{ title: string; text: string }>();
+  readonly shareClicked = output<{ title: string; text: string; imageDataUrl?: string }>();
   readonly newListingClicked = output<void>();
   readonly favoriteToggled = output<string>();
 
   readonly activeTab = signal<ListingVariantEnum>(ListingVariantEnum.MLS_STANDARD);
+  readonly flyerFormat = signal<FlyerFormat>('story');
+  readonly flyerPreviewUrl = signal<string | null>(null);
+  readonly isRenderingFlyer = signal<boolean>(false);
   readonly downloadSuccess = signal(false);
-readonly VariantEnum = ListingVariantEnum;
+  readonly flyerDownloaded = signal(false);
+  readonly VariantEnum = ListingVariantEnum;
+
+  constructor() {
+    effect(() => {
+      const current = this.listing();
+      const format = this.flyerFormat();
+      void this.renderFlyerPreview(current, format);
+    });
+  }
+
+  private async renderFlyerPreview(listing: GeneratedListingInterface, format: FlyerFormat): Promise<void> {
+    this.isRenderingFlyer.set(true);
+    try {
+      const url = await generateSocialFlyerDataUrl(listing, format);
+      this.flyerPreviewUrl.set(url);
+    } catch {
+      this.flyerPreviewUrl.set(null);
+    } finally {
+      this.isRenderingFlyer.set(false);
+    }
+  }
+
+  setFlyerFormat(format: FlyerFormat): void {
+    this.flyerFormat.set(format);
+  }
+
+  onDownloadFlyer(): void {
+    const url = this.flyerPreviewUrl();
+    if (!url) return;
+    const safeTitle =
+      this.cleanTitle().toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-') || 'property';
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Flyer-${this.flyerFormat()}-${safeTitle}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    this.flyerDownloaded.set(true);
+    setTimeout(() => this.flyerDownloaded.set(false), 2200);
+  }
 
   readonly cleanTitle = computed(() => {
     const raw = this.listing().propertyTitle || 'Luxury Residence';
@@ -63,7 +108,11 @@ readonly VariantEnum = ListingVariantEnum;
   }
 
   onShare(title: string, text: string): void {
-    this.shareClicked.emit({ title, text });
+    this.shareClicked.emit({
+      title,
+      text,
+      imageDataUrl: this.flyerPreviewUrl() ?? undefined
+    });
   }
 
   onShareActive(): void {
@@ -85,7 +134,11 @@ readonly VariantEnum = ListingVariantEnum;
         break;
     }
 
-    this.shareClicked.emit({ title, text });
+    this.shareClicked.emit({
+      title,
+      text,
+      imageDataUrl: this.flyerPreviewUrl() ?? undefined
+    });
   }
 
   private appendSignatureForExport(baseText: string): string {

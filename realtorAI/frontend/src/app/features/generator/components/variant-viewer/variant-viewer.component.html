@@ -208,6 +208,54 @@
             </button>
           </div>
 
+          <div class="flyer-studio-card">
+            <div class="flyer-studio-head">
+              <div class="flyer-head-left">
+                <span class="flyer-badge">VISUAL POST & STORY</span>
+                <span class="flyer-sub">Ready for WhatsApp Status & Instagram</span>
+              </div>
+              <div class="flyer-format-pills">
+                <button
+                  type="button"
+                  class="format-pill"
+                  [class.active]="flyerFormat() === 'story'"
+                  (click)="setFlyerFormat('story')"
+                >
+                  9:16 Story
+                </button>
+                <button
+                  type="button"
+                  class="format-pill"
+                  [class.active]="flyerFormat() === 'post'"
+                  (click)="setFlyerFormat('post')"
+                >
+                  4:5 Post
+                </button>
+              </div>
+            </div>
+
+            @if (flyerPreviewUrl(); as flyerImg) {
+              <div class="flyer-preview-frame" [class.is-story]="flyerFormat() === 'story'">
+                <img [src]="flyerImg" alt="Designed Real Estate Post" class="flyer-preview-img" />
+              </div>
+
+              <div class="flyer-actions-row">
+                <button type="button" class="btn-flyer-save" (click)="onDownloadFlyer()">
+                  @if (flyerDownloaded()) {
+                    <span>Saved ✓</span>
+                  } @else {
+                    <span>⬇ Save Image</span>
+                  }
+                </button>
+                <button type="button" class="btn-flyer-share" (click)="onShareActive()">
+                  <span>Share Image + Caption</span>
+                </button>
+              </div>
+            } @else {
+              <div class="flyer-loading-box">Generating visual design...</div>
+            }
+          </div>
+
           <div class="minimal-hook-card">
             <span class="hook-micro-title">ATTENTION HOOK</span>
             <p class="hook-text">{{ listing().variants.socialHooks.hook }}</p>
